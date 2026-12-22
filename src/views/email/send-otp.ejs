@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+  <body style="margin: 0; padding: 24px; background: #f4f5f7; font-family: Arial, Helvetica, sans-serif; color: #1f2933;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px; background: #ffffff; border-radius: 8px; padding: 32px;">
+            <tr>
+              <td>
+                <h1 style="margin: 0 0 16px; font-size: 20px;">Your Ekkah sign-in code</h1>
+                <p style="margin: 0 0 16px; font-size: 15px; line-height: 22px;">
+                  Hi <%= typeof firstName !== 'undefined' && firstName ? firstName : 'there' %>,
+                </p>
+                <p style="margin: 0 0 24px; font-size: 15px; line-height: 22px;">
+                  Enter this code in the Ekkah app to sign in.
+                </p>
+                <p style="margin: 0 0 24px; font-size: 30px; font-weight: bold; letter-spacing: 6px; text-align: center; background: #f4f5f7; border-radius: 6px; padding: 16px;">
+                  <%= payload.code %>
+                </p>
+                <p style="margin: 0; font-size: 13px; color: #616e7c; line-height: 20px;">
+                  This code expires in <%= payload.minutes || 10 %> minutes. If you did not ask for it, you can ignore this email.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

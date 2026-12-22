@@ -1,0 +1,21 @@
+# Local development only: MongoDB and Mailpit (catches every email, UI on http://localhost:8025).
+# Production uses MongoDB Atlas and the client's SMTP / SendGrid, set in env/.env.production.
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  mongo-data:
