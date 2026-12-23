@@ -242,6 +242,9 @@ export class AuthService {
     profile: Partial<IUser>,
   ): Promise<AppSignInResult> {
     const guest = await this.findGuest(guestToken);
+    // The app sent a guest session the server can no longer use (expired or
+    // deleted): its progress cannot move, so the app must not say it did.
+    const guestLost = !!guestToken && !guest;
 
     if (existingUser) {
       this.assertAppUser(existingUser);
@@ -257,7 +260,11 @@ export class AuthService {
       if (discardGuest)
         await this.userRepository.deleteById(guest._id.toString());
 
-      return await this.issueTokens(existingUser, false, discardGuest);
+      return await this.issueTokens(
+        existingUser,
+        false,
+        discardGuest || guestLost,
+      );
     }
 
     const accountFields = Object.fromEntries(
@@ -282,7 +289,7 @@ export class AuthService {
       role: role._id as unknown as IRole,
     });
 
-    return await this.issueTokens(created, true, false);
+    return await this.issueTokens(created, true, guestLost);
   }
 
   private async issueTokens(
