@@ -10,6 +10,7 @@ import { UpdateMeDto } from './dto/update-me.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { IUser } from './entities/user.entity';
 import { CREATED_BY, USER_NAME_OPTIONS, USER_STATUS } from './enums/user.enum';
+import { RefreshSessionRepository } from '../auth/refresh-session.repository';
 import { UserRepository } from './user.repository';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class UserService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly roleRepository: RoleRepository,
+    private readonly refreshSessionRepository: RefreshSessionRepository,
   ) {}
 
   async getMe(user: IUser) {
@@ -26,6 +28,7 @@ export class UserService {
   // Deletes the account and everything stored on it (App Store and Play require in-app deletion)
   async deleteMe(user: IUser): Promise<{ message: string }> {
     await this.userRepository.deleteById(user._id.toString());
+    await this.refreshSessionRepository.revokeUser(user._id.toString());
     return { message: 'Account deleted' };
   }
 

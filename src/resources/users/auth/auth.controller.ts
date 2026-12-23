@@ -26,6 +26,7 @@ import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/other.dto';
 import { ResetPasswordUserDto } from './dto/reset-password.dto';
 import { UpdateUserPasswordDto } from './dto/update-password.dto';
+import { RefreshRequest } from './strategies/jwt.refresh';
 
 @Controller('auth')
 @ApiTags('Auth')
@@ -133,27 +134,43 @@ export class AuthController {
 
   @Post('refresh-token')
   @RefreshAuth()
-  @ApiAuth('New access token from the refresh token (Bearer header or cookie)')
+  @ApiAuth(
+    'New token pair from the refresh token (Bearer header or cookie). The old refresh token stops working.',
+  )
   async refreshToken(
     @Res() res: Response,
     @GetUser() user: IUser,
-    @Req() req: Request,
+    @Req() req: RefreshRequest,
   ) {
-    const { accessToken } = await this.authService.newAccessToken(user);
+    const { accessToken, refreshToken } = await this.authService.rotateTokens(
+      user,
+      req.refreshFamily as string,
+    );
 
     const cookies = req.cookies as Record<string, string> | undefined;
-    const cookieRefreshToken = cookies?.[SYSTEM_COOKIES.REFRESH_TOKEN];
-    if (cookieRefreshToken)
-      await this.authFn.setCookie(res, accessToken, cookieRefreshToken);
+    if (cookies?.[SYSTEM_COOKIES.REFRESH_TOKEN])
+      await this.authFn.setCookie(res, accessToken, refreshToken);
 
     return res.status(HttpStatus.OK).json({
-      data: { message: 'Token refreshed successfully', token: accessToken },
+      data: {
+        message: 'Token refreshed successfully',
+        token: accessToken,
+        refreshToken,
+      },
     });
   }
 
   @Post('logout')
-  @ApiAuth('Logout user and clear auth cookies')
-  async logout(@Res() res: Response) {
+  @ApiAuth(
+    'Revoke the sign-in of the refresh token (Bearer header or cookie) and clear auth cookies',
+  )
+  async logout(@Res() res: Response, @Req() req: Request) {
+    const cookies = req.cookies as Record<string, string> | undefined;
+    const bearer = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
+    await this.authService.logout([
+      bearer,
+      cookies?.[SYSTEM_COOKIES.REFRESH_TOKEN],
+    ]);
     this.authFn.clearAuthCookies(res);
 
     return res.status(HttpStatus.OK).json({

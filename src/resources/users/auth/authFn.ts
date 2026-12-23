@@ -1,20 +1,27 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Response, type CookieOptions } from 'express';
-import { sign } from 'jsonwebtoken';
+import { decode, sign } from 'jsonwebtoken';
 import * as moment from 'moment';
-import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  randomInt,
+  randomUUID,
+  timingSafeEqual,
+} from 'node:crypto';
 import { SYSTEM_COOKIES, TOKEN_TYPE } from 'src/common/constants/enums/enums';
 import { createCookieConfiguration } from 'src/common/helpers/helper';
 import { ConfigService } from 'src/config/config.service';
 import { IOtpCode } from '../user/entities/otp.entity';
 import { IUser } from '../user/entities/user.entity';
 import { UserRepository } from '../user/user.repository';
+import { RefreshSessionRepository } from './refresh-session.repository';
 
 @Injectable()
 export class AuthFn {
   constructor(
     private readonly configService: ConfigService,
     private readonly userRepository: UserRepository,
+    private readonly refreshSessionRepository: RefreshSessionRepository,
   ) {}
 
   private numberConfig(key: string, fallback: number): number {
@@ -38,8 +45,9 @@ export class AuthFn {
     id: string,
     expiresIn?: any,
     type: TOKEN_TYPE = TOKEN_TYPE.ACCESS,
+    claims: Record<string, string> = {},
   ): string {
-    return sign({ id, type }, this.configService.get('JWT_SECRET'), {
+    return sign({ ...claims, id, type }, this.configService.get('JWT_SECRET'), {
       expiresIn: expiresIn || this.configService.get('JWT_EXPIRES_IN'),
     });
   }
@@ -53,19 +61,33 @@ export class AuthFn {
     return { token, user };
   }
 
+  // Issues an access token and a refresh token. The refresh token is recorded
+  // so it can be used once and revoked; `family` carries a sign-in through its
+  // refreshes and is new on every sign-in.
   async createAccessTokenAndRefreshToken(
     user: IUser,
+    family: string = randomUUID(),
   ): Promise<{ accessToken: string; refreshToken: string }> {
+    const userId = user?._id?.toString() as string;
     const accessToken = this.signToken(
-      user?._id?.toString() as string,
+      userId,
       this.configService.get('JWT_EXPIRES_IN'),
       TOKEN_TYPE.ACCESS,
     );
+    const jti = randomUUID();
     const refreshToken = this.signToken(
-      user?._id?.toString() as string,
+      userId,
       this.configService.get('JWT_REFRESH_EXPIRES_IN'),
       TOKEN_TYPE.REFRESH,
+      { jti, fam: family },
     );
+    const { exp } = decode(refreshToken) as { exp: number };
+    await this.refreshSessionRepository.create({
+      jti,
+      family,
+      user: userId,
+      expireAt: new Date(exp * 1000),
+    });
 
     user.password = undefined as any;
     user.confirmPassword = undefined as any;

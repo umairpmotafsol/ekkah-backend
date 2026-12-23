@@ -33,6 +33,7 @@ import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/other.dto';
 import { ResetPasswordUserDto } from './dto/reset-password.dto';
 import { UpdateUserPasswordDto } from './dto/update-password.dto';
+import { RefreshSessionRepository } from './refresh-session.repository';
 import { EmailOtpRepository } from './email-otp.repository';
 
 export interface AppSignInResult {
@@ -54,6 +55,7 @@ export class AuthService {
     private readonly emailService: EmailService,
     private readonly googleAuthService: GoogleAuthService,
     private readonly configService: ConfigService,
+    private readonly refreshSessionRepository: RefreshSessionRepository,
   ) {}
 
   private async sendAuthEmail(
@@ -257,8 +259,10 @@ export class AuthService {
       // The account already exists, so the guest's separate progress is dropped
       const discardGuest =
         !!guest && guest._id.toString() !== existingUser._id.toString();
-      if (discardGuest)
+      if (discardGuest) {
         await this.userRepository.deleteById(guest._id.toString());
+        await this.refreshSessionRepository.revokeUser(guest._id.toString());
+      }
 
       return await this.issueTokens(
         existingUser,
@@ -277,6 +281,9 @@ export class AuthService {
         guest._id.toString(),
         { ...accountFields, isGuest: false },
       );
+      // The guest's own sign-in ends once the upgrade is saved: only the
+      // tokens issued below stay valid
+      await this.refreshSessionRepository.revokeUser(guest._id.toString());
       return await this.issueTokens(upgraded, true, false);
     }
 
@@ -422,10 +429,34 @@ export class AuthService {
     return { message: 'password updated successfully ' };
   }
 
-  async newAccessToken(user: IUser): Promise<{ accessToken: string }> {
-    const { accessToken } =
-      await this.authFn.createAccessTokenAndRefreshToken(user);
+  // Swaps a used refresh token for a new pair in the same sign-in family
+  async rotateTokens(
+    user: IUser,
+    family: string,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    return await this.authFn.createAccessTokenAndRefreshToken(user, family);
+  }
 
-    return { accessToken };
+  // Revokes the sign-in of every refresh token given (Bearer header and cookie:
+  // a web client may send its access token as Bearer). Works with an expired
+  // token, and anything that is not a refresh token is ignored: logout never fails.
+  async logout(candidates: (string | undefined)[]): Promise<void> {
+    for (const token of candidates) if (token) await this.revokeToken(token);
+  }
+
+  private async revokeToken(refreshToken: string): Promise<void> {
+    try {
+      const payload = verify(
+        refreshToken,
+        this.configService.get('JWT_SECRET'),
+        {
+          ignoreExpiration: true,
+        },
+      ) as { type?: string; fam?: string };
+      if (payload.type === TOKEN_TYPE.REFRESH && payload.fam)
+        await this.refreshSessionRepository.revokeFamily(payload.fam);
+    } catch {
+      // Not a token we issued: nothing to revoke
+    }
   }
 }

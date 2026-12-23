@@ -1,6 +1,7 @@
 import { AuthFn } from './authFn';
 import { ConfigService } from 'src/config/config.service';
 import { UserRepository } from '../user/user.repository';
+import { RefreshSessionRepository } from './refresh-session.repository';
 import { IUser } from '../user/entities/user.entity';
 
 const config = {
@@ -12,7 +13,11 @@ const config = {
 
 // In-memory user with a stored OTP; updateUser writes through like MongoDB would
 function setup(code: string) {
-  const authFn = new AuthFn(config, {} as UserRepository);
+  const authFn = new AuthFn(
+    config,
+    {} as UserRepository,
+    {} as RefreshSessionRepository,
+  );
   const user = {
     _id: { toString: () => 'u1' },
     otpCode: {

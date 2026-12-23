@@ -5,6 +5,11 @@ import { AuthService } from './auth/auth.service';
 import { AuthFn } from './auth/authFn';
 import { EmailOtpRepository } from './auth/email-otp.repository';
 import { EmailOtp, EmailOtpSchema } from './auth/entities/email-otp.entity';
+import {
+  RefreshSession,
+  RefreshSessionSchema,
+} from './auth/entities/refresh-session.entity';
+import { RefreshSessionRepository } from './auth/refresh-session.repository';
 import { JwtRefreshStrategy } from './auth/strategies/jwt.refresh';
 import { JwtStrategy } from './auth/strategies/jwt.strategy';
 import { Role, RoleSchema } from './role/entities/role.entity';
@@ -22,6 +27,7 @@ import { UserService } from './user/user.service';
       { name: Role.name, schema: RoleSchema },
       { name: User.name, schema: UserSchema },
       { name: EmailOtp.name, schema: EmailOtpSchema },
+      { name: RefreshSession.name, schema: RefreshSessionSchema },
     ]),
   ],
   controllers: [UserController, RoleController, AuthController],
@@ -32,10 +38,11 @@ import { UserService } from './user/user.service';
     UserRepository,
     AuthFn,
     EmailOtpRepository,
+    RefreshSessionRepository,
     AuthService,
     JwtStrategy,
     JwtRefreshStrategy,
   ],
-  exports: [UserRepository],
+  exports: [UserRepository, RefreshSessionRepository],
 })
 export class UsersModule {}
