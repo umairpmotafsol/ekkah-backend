@@ -1,6 +1,6 @@
-# Ekkah API
+# Frnakh API
 
-NestJS + MongoDB backend for the Ekkah app.
+NestJS + MongoDB backend for the Frnakh app.
 
 ## Run locally
 

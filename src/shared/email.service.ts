@@ -86,7 +86,7 @@ export class EmailService {
       (key) => EmailTemplate[key] === type,
     ) as keyof typeof EmailSubject;
 
-    const subject = templateKey ? EmailSubject[templateKey] : 'Ekkah';
+    const subject = templateKey ? EmailSubject[templateKey] : 'Frnakh';
 
     await this.send(user, type, subject, payload);
   }

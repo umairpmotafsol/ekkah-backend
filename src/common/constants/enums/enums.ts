@@ -10,7 +10,7 @@ export enum EmailTemplate {
 export enum EmailSubject {
   FORGOT_PASSWORD = 'Reset your password',
   RESET_PASSWORD = 'Your password has been changed',
-  SEND_OTP = 'Your Ekkah sign-in code',
+  SEND_OTP = 'Your Frnakh sign-in code',
 }
 
 // FILESIZE ENUMS
