@@ -72,6 +72,17 @@ export class AuthService {
     }
   }
 
+  // Roles come from the seed; a fresh database without them must fail clearly, not crash on role._id
+  private async getUserRole() {
+    const role = await this.roleRepository.findByRoleName(ROLES.USER);
+    if (!role) {
+      throw new InternalServerErrorException(
+        'User role is missing. Run the role seed.',
+      );
+    }
+    return role;
+  }
+
   private normalizeEmail(email: string): string {
     return email.trim().toLowerCase();
   }
@@ -200,7 +211,7 @@ export class AuthService {
   }
 
   async createGuest(): Promise<AppSignInResult> {
-    const role = await this.roleRepository.findByRoleName(ROLES.USER);
+    const role = await this.getUserRole();
 
     const user = await this.userRepository.create({
       isGuest: true,
@@ -287,7 +298,7 @@ export class AuthService {
       return await this.issueTokens(upgraded, true, false);
     }
 
-    const role = await this.roleRepository.findByRoleName(ROLES.USER);
+    const role = await this.getUserRole();
     const created = await this.userRepository.create({
       ...accountFields,
       isGuest: false,

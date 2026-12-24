@@ -22,6 +22,10 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const PORT = configService.get('PORT') || 8000;
 
+  // Behind Heroku's router: take the client IP from the last X-Forwarded-For hop,
+  // so rate limits count per user instead of per router
+  app.set('trust proxy', 1);
+
   app.enableCors({
     origin: allowedPorts,
     credentials: true,
