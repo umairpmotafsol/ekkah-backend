@@ -18,8 +18,10 @@ export class ConfigService {
       `.env.${process.env.NODE_ENV || 'development'}`,
     );
 
+    // Hosted platforms (Heroku) inject config as environment variables and ship no env file
     if (!fs.existsSync(envFile)) {
-      throw new Error(`Config file ${envFile} does not exist`);
+      this.envConfig = { ...process.env } as EnvConfig;
+      return;
     }
 
     try {
