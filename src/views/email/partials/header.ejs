@@ -1,0 +1,40 @@
+<%# Opens the shared email layout: logo, then the green panel with the title and greeting. Close it with partials/footer. %>
+<%# No url() in CSS: Gmail drops the whole style attribute or style block that contains one, so the artwork uses the background attribute. %>
+<%# Inline sizes are the phone ones (they fit 320px), because some mail apps drop the style block; it only enlarges things on wide screens. %>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title><%= title %></title>
+    <style>
+      @media (min-width: 481px) {
+        .pad { padding-left: 32px !important; padding-right: 32px !important; }
+        .panel { background-position: right -120px !important; }
+        .code { font-size: 34px !important; }
+        .digit { padding: 12px 13px !important; margin-right: 6px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f4f4ee; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f3a2e;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f4ee">
+      <tr>
+        <td align="center" style="padding: 32px 12px 36px;">
+          <!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width: 520px; background-color: #ffffff; border: 1px solid #e3e7dc; border-radius: 16px; border-collapse: separate; overflow: hidden;">
+            <tr>
+              <td class="pad" style="padding: 22px 20px;">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="padding-right: 12px;"><img src="cid:logo" width="34" height="40" alt="" style="display: block;"></td>
+                    <td style="font-size: 22px; line-height: 28px; font-weight: 700; color: #1f3a2e;">Frnakh</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="pad panel" bgcolor="#143428"<% if (assetsUrl) { %> background="<%= assetsUrl %>/email/felt.png"<% } %> style="padding: 36px 20px 34px; background-color: #143428; background-size: 520px auto; background-position: 64% -8px; background-repeat: no-repeat;">
+                <h1 style="margin: 0 0 8px; font-size: 28px; line-height: 34px; font-weight: 700; color: #ffffff;"><%= title %></h1>
+                <p style="margin: 0; font-size: 16px; line-height: 24px; color: #ddf1eb;">Hi <%= firstName || 'there' %>, <%= message %></p>

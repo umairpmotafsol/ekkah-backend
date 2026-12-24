@@ -51,18 +51,13 @@ export class EmailService {
     const { email, firstName } = user;
 
     // Templates are copied to dist/views by the nest-cli assets config
-    const _path: string = join(
-      __dirname,
-      '..',
-      'views',
-      'email',
-      `${template}.ejs`,
-    );
+    const viewsPath: string = join(__dirname, '..', 'views', 'email');
 
-    const html = await renderFile(_path, {
+    const html = await renderFile(join(viewsPath, `${template}.ejs`), {
       firstName: firstName,
       payload,
-      baseUrl: this.configService.get('API_HOSTED_URL'),
+      // Serves public/, e.g. the panel artwork at /email/felt.png
+      assetsUrl: this.configService.get('API_HOSTED_URL').replace(/\/$/, ''),
     });
 
     const mailOptions = {
@@ -70,7 +65,18 @@ export class EmailService {
       to: email,
       subject,
       html: html,
-      text: htmlToText(html),
+      text: htmlToText(html, {
+        selectors: [{ selector: 'img', format: 'skip' }],
+      }),
+      // Sent inside the message so the logo shows even when remote images are blocked
+      attachments: [
+        {
+          filename: 'logo.png',
+          path: join(viewsPath, 'assets', 'logo.png'),
+          cid: 'logo',
+          contentDisposition: 'inline' as const,
+        },
+      ],
     };
 
     await this.newTransport().sendMail(mailOptions);

@@ -373,7 +373,7 @@ export class AuthService {
     await this.sendAuthEmail(
       EmailTemplate.FORGOT_PASSWORD,
       { email: user.email as string, firstName: user?.firstName },
-      { code },
+      { code, minutes: Math.round(this.authFn.otpExpiresSeconds / 60) },
     );
 
     return {
